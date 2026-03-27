@@ -176,6 +176,10 @@ secrets.json
 config.json
 api_keys.txt
 tokens.txt
+config.local.yaml
+drafts.json
+drafts.*.json
+cursor_test_prompts.md
 
 # Backup files
 *.bak

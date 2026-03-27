@@ -1,0 +1,21 @@
+# Opcional: copiar a config.local.yaml (gitignored) o usar solo variables de entorno.
+# Prioridad: ADO_ORG, ADO_PAT, OPENAI_API_KEY / Azure OpenAI en el entorno.
+
+azure_devops:
+  organization: "tu-organizacion"
+  pat: ""
+
+llm:
+  # cursor = generás casos con el Chat/Agent de Cursor (sin API OpenAI en el script)
+  # openai | azure_openai = el script llama al modelo por API
+  provider: cursor
+  api_key: ""
+  model: "gpt-4o-mini"
+  # azure_endpoint: "https://RECURSO.openai.azure.com/"
+  # azure_deployment: "deployment-name"
+
+ado_qa_app:
+  sprint_name_pattern: "Sprint\\s+{n}\\b"
+  title_prefix: "[IA] "
+  skip_existing_titles: true
+  max_tests_per_story: 12

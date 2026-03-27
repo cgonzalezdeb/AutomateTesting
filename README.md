@@ -228,3 +228,77 @@ Puedes combinar ambos métodos. Los tokens específicos de fila tienen prioridad
 - Verifica que la columna `Bearer_Token` esté en el Excel
 - Confirma que el token no esté vacío o sea "nan"
 - Si usas autenticación global, verifica el parámetro `--bearer-token`
+
+---
+
+## ado_qa_app — Test Cases desde User Stories (Azure DevOps)
+
+Herramienta CLI para **todas** las User Stories de un **sprint** y **equipo** en un proyecto de Azure DevOps: los casos se arman a partir del **título**, **descripción** y **criterios de aceptación** de cada historia; el script crea los work items **Test Case** en ADO y los vincula con **Tested By**.
+
+### Modo recomendado: Cursor (sin API OpenAI en el script)
+
+Por defecto `llm.provider: **cursor**`. El comando `generate` **no** llama a OpenAI: genera **`cursor_test_prompts.md`** (instrucciones + texto de cada US) y una plantilla **`drafts.json`** con `test_cases` vacíos. Abrí el `.md` en **Cursor**, usá **Chat o Agent** para producir el JSON completo, guardalo como `drafts.json` y ejecutá **`apply`**.
+
+### Modo opcional: OpenAI / Azure OpenAI
+
+Si ponés `llm.provider: openai` o `azure_openai` y la API key correspondiente, `generate` y `run` llaman al modelo desde Python (instalá `openai` con pip).
+
+### Requisitos
+
+- Python 3.10+
+- PAT de Azure DevOps con permisos de lectura/escritura sobre work items
+- Para modo **cursor**: ninguna clave de OpenAI en el script
+- Para modo **openai** / **azure_openai**: variables o YAML según abajo
+
+### Configuración
+
+**Variables de entorno (CI o local):**
+
+- `ADO_ORG`, `ADO_PAT` — obligatorios para ADO
+- `LLM_PROVIDER=cursor` (por defecto en YAML de ejemplo) u `openai` / `azure_openai`
+- Solo si usás API: `OPENAI_API_KEY`, `OPENAI_MODEL`, o variables de Azure OpenAI según `config.example.yaml`
+
+**Archivo YAML:** copiá `config.example.yaml` a `config.local.yaml`; el entorno tiene prioridad.
+
+### Instalación de dependencias
+
+```bash
+pip install -r requirements.txt
+```
+
+(o solo `pip install -r ado_qa_app/requirements.txt`)
+
+### Comandos
+
+```bash
+# Ver User Stories del sprint (no usa IA)
+python -m ado_qa_app list-stories --project NombreProyecto --team NombreEquipo --sprint 20 --config config.local.yaml
+
+# Modo Cursor: genera .md para el Agent + plantilla drafts.json (completar en Cursor y guardar)
+python -m ado_qa_app generate --project ... --team ... --sprint 20 --config config.local.yaml
+# Luego: abrir cursor_test_prompts.md, pedir al Agent el JSON, guardar como drafts.json
+
+# Subir Test Cases a ADO desde drafts.json
+python -m ado_qa_app apply -i drafts.json --config config.local.yaml
+
+# Modo OpenAI (llm.provider openai): un solo paso generar+crear
+python -m ado_qa_app run --project ... --team ... --sprint 20 --config config.local.yaml
+
+# Con cursor, `run` no aplica: usá generate → Cursor → apply
+```
+
+Opcionales:
+
+- `--iteration-path` — si el número de sprint es ambiguo, path completo de la iteración
+- `--story-ids 1,2,3` — solo esas historias (`generate` y `run`)
+- `--force` en `apply` / `run` — crear aunque ya exista un Test Case con el mismo título vinculado
+
+### Criterios de aceptación (verificación)
+
+1. En ADO aparecen nuevos ítems tipo **Test Case**.
+2. En cada User Story, en relaciones, figuran como **Tested By**.
+3. El contenido de los pasos refleja la descripción y criterios de la US (revisión de muestreo).
+
+### Desde Cursor
+
+Abrí el repo, terminal integrada, configurá env o `--config`, y ejecutá los comandos anteriores.
